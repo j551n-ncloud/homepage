@@ -6,6 +6,8 @@ on:
       - main
     tags:
       - "v*"
+  # Started by weekly-release.yml on the new tag.
+  workflow_dispatch:
 
 jobs:
   build:
