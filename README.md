@@ -76,6 +76,8 @@ A `v*` tag builds the image in GitHub Actions and pushes it to ghcr.io with the 
 
 Production runs from the private `services/deploy` repo: the image version is pinned in `compose/homepage/docker-compose.yml`, and bumping that pin rolls it out with Ansible after a Proxmox snapshot.
 
+`weekly-release.yml` runs every Sunday. It applies npm security fixes, runs lint and build, and requests the main pages. Then it publishes the next patch version, which rebuilds the image on the current base image. `services/deploy` deploys the new version on its next daily check. To start it by hand, run `gh workflow run weekly-release.yml`.
+
 `package.json`'s `version` field is frozen; the footer version comes from the tag.
 
 ### Image

@@ -1,0 +1,107 @@
+name: Weekly security release
+
+# Every Sunday: npm security fixes, then a new patch version. The release is
+# made even without npm changes, because the rebuild is what pulls the current
+# Chainguard image with its Node and OpenSSL fixes.
+#
+# services/deploy finds the new version on its daily check (06:00
+# Europe/Berlin), merges the bump and deploys it. Nobody reads it before that,
+# so a failed lint, build or page request here has to stop the release.
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+concurrency: weekly-release
+
+permissions: {}
+
+jobs:
+  # Runs code from npm packages, so it gets a read-only token.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # Stays inside the ranges in package.json, so no major updates. Exits
+      # non-zero when a finding has no such fix, which is no reason to stop:
+      # the audit below shows what is left.
+      - name: Apply npm security fixes
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          npm audit || true
+          git diff --stat
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Request the pages
+        env:
+          PORT: 8080
+          HOSTNAME: 127.0.0.1
+        run: |
+          node .next/standalone/server.js &
+          for path in / /de /legal/privacy /sitemap.xml; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 10 --retry-delay 1 --retry-connrefused "http://127.0.0.1:8080$path"
+            echo "ok $path"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-lock
+          path: package-lock.json
+          retention-days: 1
+
+  # Runs no package code, only git and gh.
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-lock
+
+      - name: Commit, tag and start the image build
+        run: |
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          next="${last%.*}.$((${last##*.} + 1))"
+          echo "$last -> $next"
+
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "npm security fixes" -- package-lock.json
+            # Fails if main moved since the check, so nothing untested is released.
+            git push origin "HEAD:main"
+          fi
+
+          gh release create "$next" --target "$(git rev-parse HEAD)" --title "$next" --notes "Weekly security release"
+          # A tag made with this token starts no workflow, a dispatch does.
+          gh workflow run release.yml --ref "$next"
+
+          # GitHub turns schedules off after 60 days without a commit. Enabling
+          # the workflow again resets that.
+          gh workflow enable weekly-release.yml
