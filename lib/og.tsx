@@ -1,9 +1,13 @@
 import { ImageResponse } from "next/og";
 import fs from "fs";
 import path from "path";
+import type { Lang } from "@/lib/content";
 
 // Shared by the EN and DE route groups, each has its own opengraph-image.tsx calling this
-export function renderOGImage() {
+export function renderOGImage(lang: Lang = "en") {
+  const tags = lang === "de"
+    ? ["Linux", "Infrastruktur", "Automatisierung", "DKFZ"]
+    : ["Linux", "Infrastructure", "Automation", "DKFZ"];
   const bgData = fs.readFileSync(path.join(process.cwd(), "public/bg.jpg"));
   const bgBase64 = `data:image/jpeg;base64,${bgData.toString("base64")}`;
 
@@ -35,7 +39,7 @@ export function renderOGImage() {
         }} />
 
         {/* content */}
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%", padding: "64px 80px" }}>
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%", padding: "64px 80px 0" }}>
           {/* name */}
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "108px", fontWeight: 800, color: "#141414", letterSpacing: "-0.04em", lineHeight: 0.95 }}>
@@ -46,13 +50,18 @@ export function renderOGImage() {
             </span>
           </div>
 
-          {/* bottom section */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div style={{ width: "100%", height: "1px", background: "rgba(255,255,255,0.25)" }} />
+          {/* bottom section on its own band: the lower half of the photo is dark, so dark grey tags
+              and the translucent domain would otherwise disappear into it */}
+          <div style={{
+            display: "flex", flexDirection: "column", gap: "18px",
+            margin: "0 -80px", padding: "26px 80px 30px",
+            background: "rgba(250,248,245,0.94)",
+            borderTop: "1px solid rgba(20,20,20,0.14)",
+          }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", gap: "10px" }}>
-                  {["Infrastructure", "Automation", "DevOps", "DKFZ"].map((tag) => (
+                  {tags.map((tag) => (
                     <div
                       key={tag}
                       style={{
@@ -66,15 +75,9 @@ export function renderOGImage() {
                     </div>
                   ))}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <div style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2a7a2a", display: "flex" }} />
-                  <span style={{ fontSize: "12px", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#2a7a2a" }}>
-                    Available
-                  </span>
-                </div>
               </div>
-              <span style={{ fontSize: "14px", color: "rgba(255,255,255,0.5)", letterSpacing: "0.05em" }}>
-                j551n.com
+              <span style={{ fontSize: "14px", color: "#4a4a4a", letterSpacing: "0.05em" }}>
+                {lang === "de" ? "j551n.com/de" : "j551n.com"}
               </span>
             </div>
           </div>
