@@ -7,7 +7,7 @@ export default function LegalPage({ lang, doc, altHref }: { lang: Lang; doc: Leg
   return (
     <>
       <Nav lang={lang} altHref={altHref} />
-      <div className="page">
+      <main id="main" className="page">
         <div className="legal-page">
 
           <div className="legal-header">
@@ -24,7 +24,7 @@ export default function LegalPage({ lang, doc, altHref }: { lang: Lang; doc: Leg
           ))}
 
         </div>
-      </div>
+      </main>
     </>
   );
 }

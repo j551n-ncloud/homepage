@@ -4,7 +4,7 @@ import { useState } from "react";
 
 const EMAIL = "johannes.nguyen@j551n.com";
 
-export default function EmailCopy({ copiedLabel = "Copied!" }: { copiedLabel?: string }) {
+export default function EmailCopy({ copiedLabel = "Copied!", lang = "en" }: { copiedLabel?: string; lang?: "en" | "de" }) {
   const [copied, setCopied] = useState(false);
 
   function handleClick() {
@@ -25,10 +25,10 @@ export default function EmailCopy({ copiedLabel = "Copied!" }: { copiedLabel?: s
       type="button"
       className="contact-item"
       onClick={handleClick}
-      aria-label={`Copy email address ${EMAIL}`}
+      aria-label={lang === "de" ? `E-Mail-Adresse kopieren: ${EMAIL}` : `Copy email address ${EMAIL}`}
     >
       <div className="ci-label">Email</div>
-      <div className="ci-value">{copied ? copiedLabel : EMAIL}</div>
+      <div className="ci-value" aria-live="polite">{copied ? copiedLabel : EMAIL}</div>
     </button>
   );
 }
